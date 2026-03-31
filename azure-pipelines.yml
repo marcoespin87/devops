@@ -1,0 +1,86 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+trigger:
+- main
+- feature/*
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+- group: 'sql-config'
+
+stages:
+- stage: Build
+  displayName: 'Build stage'
+
+  jobs:
+  - job: Build
+    displayName: 'Primer job'
+
+    steps:
+    - task: UsePythonVersion@0
+      displayName: 'Use Python'
+      inputs:
+        versionSpec: '3.8'
+
+    - task: CmdLine@2
+      displayName: 'Validar script SQL'
+      inputs:
+        script: |
+          pip install --upgrade pip
+          python validate-sql.py
+
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publicar artefactos'
+      inputs:
+        PathtoPublish: '$(SQL_FOLDER)'
+        ArtifactName: 'sql-scripts'
+
+      env:
+        ENABLE_DELETE_VALIDATION: $(ENABLE_DELETE_VALIDATION)
+        STRICT_MODE: $(STRICT_MODE)
+        SQL_FOLDER: $(SQL_FOLDER)
+
+# ====================================== STAGE 2 ======================================
+
+- stage: Deploy
+  displayName: 'Deploy stage'
+  dependsOn: Build
+  condition: and (succeeded() , eq(variables['DEPLOY_ENABLE'], 'true'))
+
+  jobs:
+  - job: Deploy
+    displayName: 'Segundo job'
+
+    steps:
+    - task: DownloadBuildArtifacts@0
+      displayName: 'Descargar artefactos'
+      inputs:
+        buildType: 'current'
+        downloadType: 'single'
+        artifactName: 'sql-scripts'
+        downloadPath: '$(System.ArtifactsDirectory)'
+
+    - script: |
+        echo "Iniciando deploy al ambiente: $(ENV_NAME)"
+        echo "Servidor objetivo: $(TARGET_SERVER)"
+
+        DEPLOY_DIR="$(Pipeline.Workspace)/deploy/sql-scripts/"
+        echo "Ruta objetivo real: $DEPLOY_DIR"
+
+        echo "Creando carpeta destino ..."
+        mkdir -p "$DEPLOY_DIR"
+
+        SOURCE_DIR="$(System.ArtifactsDirectory)/sql-scripts"
+        echo "Copiando scripts validos desde: $SOURCE_DIR"
+        cp -R "$SOURCE_DIR/." "$DEPLOY_DIR"
+
+        echo "Contenido final del deploy:"
+        ls -la "$DEPLOY_DIR"
+
+        echo "Mensaje post-deploy: $(DEPLOY_MESSAGE)"
+      displayName: "Ejecutando Deploy (simulado)"
