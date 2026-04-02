@@ -1,0 +1,28 @@
+trigger:
+- main
+- feature/*
+ 
+pool:
+  vmImage: 'ubuntu-latest'
+ 
+variables:
+- group: 'sql-config'
+
+resources:
+  repositories:
+  - repository: devops_template
+    type: git
+    name: devops_template
+    ref: feature/original
+
+stages:
+- template: init.yml@devops_template
+  parameters:
+    sqlFolder: $(SQL_FOLDER)
+    enableDeleteValidation: $(ENABLE_DELETE_VALIDATION)
+    strictMode: $(STRICT_MODE)
+    deployEnabled: $(DEPLOY_ENABLED)
+    envName: $(ENV_NAME)
+    deployMessage: $(DEPLOY_MESSAGE)
+    targetServer: $(TARGET_SERVER)
+ 

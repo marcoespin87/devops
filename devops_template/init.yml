@@ -1,0 +1,35 @@
+# devops-templates/init.yml
+parameters:
+- name: sqlFolder
+  type: string
+- name: enableDeleteValidation
+  type: string
+- name: strictMode
+  type: string
+- name: deployEnabled
+  type: string
+- name: envName
+  type: string
+- name: deployMessage
+  type: string
+- name: targetServer
+  type: string
+  
+stages:
+- template: test.yml
+  parameters:
+    sqlFolder: ${{ parameters.sqlFolder }}
+    enableDeleteValidation: ${{ parameters.enableDeleteValidation }}
+    strictMode: ${{ parameters.strictMode }}
+
+- stage: Deploy
+  displayName: "Deploy to environment"
+  dependsOn: Test
+  condition: and(succeeded(), eq(lower(variables['DEPLOY_ENABLED']), 'true'))
+  jobs:
+  - template: deploy-template.yml
+    parameters:
+      envName: ${{ parameters.envName }}
+      deployMessage: ${{ parameters.deployMessage }}
+      targetServer: ${{ parameters.targetServer }}
+ 

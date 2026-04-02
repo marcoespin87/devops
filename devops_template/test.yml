@@ -1,0 +1,34 @@
+# devops-templates/test.yml
+parameters:
+- name: sqlFolder
+  type: string
+  default: ''
+- name: enableDeleteValidation
+  type: string
+  default: 'false'
+- name: strictMode
+  type: string
+  default: 'false'
+stages:
+- stage: Test
+  displayName: "Validación de Scripts SQL"
+  jobs:
+  - job: ValidateSQL
+    displayName: "Ejecutar validador Python"
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '3.x'
+    - script: |
+        pip install --upgrade pip
+        python validate-sql.py
+      displayName: "Validando scripts SQL"
+      env:
+        ENABLE_DELETE_VALIDATION: ${{ parameters.enableDeleteValidation }}
+        STRICT_MODE: ${{ parameters.strictMode }}
+        SQL_FOLDER: ${{ parameters.sqlFolder }}
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: '${{ parameters.sqlFolder }}'
+        ArtifactName: 'sql-scripts'
+      displayName: "Publicando artefactos validados"

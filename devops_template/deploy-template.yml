@@ -1,0 +1,47 @@
+# templates/deploy-template.yml
+
+parameters:
+- name: envName
+  type: string
+- name: deployMessage
+  type: string
+- name: targetServer
+  type: string
+
+jobs:
+- job: Deploy
+  displayName: 'Deploy to ${{ parameters.envName }}'
+
+  variables:
+    ENV_NAME: ${{ parameters.envName }}
+    TARGET_SERVER: ${{ parameters.targetServer }}
+    DEPLOY_MESSAGE: ${{ parameters.deployMessage }}
+
+  steps:
+  - task: DownloadBuildArtifacts@0
+    displayName: 'Descargar artefactos'
+    inputs:
+      buildType: 'current'
+      downloadType: 'single'
+      artifactName: 'sql-scripts'
+      downloadPath: '$(System.ArtifactsDirectory)'
+
+  - script: |
+      echo "Iniciando deploy al ambiente: $(ENV_NAME)"
+      echo "Servidor objetivo: $(TARGET_SERVER)"
+
+      DEPLOY_DIR="$(Pipeline.Workspace)/deploy/sql-scripts/"
+      echo "Ruta objetivo real: $DEPLOY_DIR"
+
+      echo "Creando carpeta destino ..."
+      mkdir -p "$DEPLOY_DIR"
+
+      SOURCE_DIR="$(System.ArtifactsDirectory)/sql-scripts"
+      echo "Copiando scripts validos desde: $SOURCE_DIR"
+      cp -R "$SOURCE_DIR/." "$DEPLOY_DIR"
+
+      echo "Contenido final del deploy:"
+      ls -la "$DEPLOY_DIR"
+
+      echo "Mensaje post-deploy: $(DEPLOY_MESSAGE)"
+    displayName: "Ejecutando Deploy (simulado)"
